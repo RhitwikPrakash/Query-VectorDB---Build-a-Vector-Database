@@ -1,0 +1,8 @@
+target/
+.git/
+.idea/
+.vscode/
+frontend/
+*.log
+api-requests.http
+README.md

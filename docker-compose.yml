@@ -1,0 +1,61 @@
+services:
+  ollama:
+    image: ollama/ollama:0.3.21
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  ollama-models:
+    image: ollama/ollama:0.3.21
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      OLLAMA_LANGUAGE_MODEL: ${OLLAMA_LANGUAGE_MODEL:-llama3.2:3b}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama pull "$${OLLAMA_EMBEDDING_MODEL}"
+        ollama pull "$${OLLAMA_LANGUAGE_MODEL}"
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      ollama-models:
+        condition: service_completed_successfully
+    environment:
+      SERVER_PORT: 8081
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      OLLAMA_LANGUAGE_MODEL: ${OLLAMA_LANGUAGE_MODEL:-llama3.2:3b}
+      APP_CLIENT_DATA_TTL_HOURS: 48
+      APP_CLIENT_DATA_DIRECTORY: /app/data/client-sessions
+    volumes:
+      - client_data:/app/data
+    ports:
+      - "${BACKEND_PORT:-8081}:8081"
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+volumes:
+  ollama_data:
+  client_data:

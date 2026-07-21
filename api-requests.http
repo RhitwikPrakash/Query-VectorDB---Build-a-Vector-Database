@@ -1,0 +1,129 @@
+@baseUrl = http://localhost:8081
+
+### Application and Ollama status
+GET {{baseUrl}}/api/status
+
+### Insert one vector
+POST {{baseUrl}}/api/vectors
+Content-Type: application/json
+
+{
+  "id": 1,
+  "text": "Java is a strongly typed programming language.",
+  "category": "programming",
+  "metadata": {
+    "source": "example"
+  },
+  "embedding": [0.2, 0.8, 0.4]
+}
+
+### Insert a batch of vectors
+POST {{baseUrl}}/api/vectors/batch
+Content-Type: application/json
+
+{
+  "vectors": [
+    {
+      "id": 2,
+      "text": "KD-trees divide points by dimensions.",
+      "category": "index",
+      "metadata": {},
+      "embedding": [0.1, 0.7, 0.3]
+    },
+    {
+      "id": 3,
+      "text": "HNSW uses a multilayer proximity graph.",
+      "category": "index",
+      "metadata": {},
+      "embedding": [0.9, 0.2, 0.6]
+    }
+  ]
+}
+
+### Search with brute force and cosine distance
+POST {{baseUrl}}/api/vectors/search
+Content-Type: application/json
+
+{
+  "queryEmbedding": [0.2, 0.8, 0.4],
+  "limit": 3,
+  "distanceMetric": "cosine",
+  "algorithm": "brute-force"
+}
+
+### Search with the KD-tree
+POST {{baseUrl}}/api/vectors/search
+Content-Type: application/json
+
+{
+  "queryEmbedding": [0.2, 0.8, 0.4],
+  "limit": 3,
+  "distanceMetric": "euclidean",
+  "algorithm": "kd-tree"
+}
+
+### Search with HNSW
+POST {{baseUrl}}/api/vectors/search
+Content-Type: application/json
+
+{
+  "queryEmbedding": [0.2, 0.8, 0.4],
+  "limit": 3,
+  "distanceMetric": "cosine",
+  "algorithm": "hnsw"
+}
+
+### Show index statistics
+GET {{baseUrl}}/api/index/stats
+
+### Show HNSW graph information
+GET {{baseUrl}}/api/index/hnsw
+
+### Benchmark the indexes
+POST {{baseUrl}}/api/benchmark
+Content-Type: application/json
+
+{
+  "queryEmbedding": [0.2, 0.8, 0.4],
+  "limit": 3,
+  "distanceMetric": "cosine"
+}
+
+### Add and embed a document through Ollama
+POST {{baseUrl}}/api/documents
+Content-Type: application/json
+
+{
+  "title": "Vector search notes",
+  "text": "Vector databases store embeddings. Similar vectors represent semantically related information. HNSW provides fast approximate nearest-neighbor search."
+}
+
+### Ask a grounded question through Ollama
+POST {{baseUrl}}/api/rag/ask
+Content-Type: application/json
+
+{
+  "question": "What does HNSW provide?",
+  "limit": 3
+}
+
+### Export a vector snapshot
+GET {{baseUrl}}/api/snapshots
+
+### Import a vector snapshot
+POST {{baseUrl}}/api/snapshots/import
+Content-Type: application/json
+
+{
+  "createdAt": "2026-01-01T00:00:00Z",
+  "vectorCount": 1,
+  "vectors": [
+    {
+      "id": 10,
+      "text": "Imported vector",
+      "category": "example",
+      "metadata": {},
+      "embedding": [0.4, 0.5, 0.6]
+    }
+  ]
+}

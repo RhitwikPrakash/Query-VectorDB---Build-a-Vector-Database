@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Query VectorDB visual search and RAG demo">
+    <title>Query VectorDB — Search + RAG</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header class="app-header">
+        <h1>Query <span>VectorDB search</span></h1>
+        <div class="algorithm-badges" aria-label="Available search algorithms">
+            <span class="badge active">HNSW</span>
+            <span class="badge">KD-TREE</span>
+            <span class="badge">BRUTE FORCE</span>
+        </div>
+        <span class="badge status-badge" id="ollama-badge">OLLAMA ···</span>
+        <div class="database-stats" id="database-stats">Loading vectors...</div>
+    </header>
+
+    <main class="app-layout">
+        <aside class="left-panel">
+            <section>
+                <p class="section-label">Query demo vectors</p>
+                <input id="query-input" type="text"
+                       placeholder="binary tree, sushi, basketball..."
+                       autocomplete="off">
+                <button class="primary-button" id="search-button">
+                    ⚡ Search
+                </button>
+            </section>
+
+            <section>
+                <p class="section-label">Algorithm</p>
+                <div class="algorithm-picker" id="algorithm-picker">
+                    <button class="algorithm-button selected" data-algorithm="hnsw">
+                        HNSW
+                    </button>
+                    <button class="algorithm-button" data-algorithm="kd-tree">
+                        KD-tree
+                    </button>
+                    <button class="algorithm-button" data-algorithm="brute-force">
+                        Brute
+                    </button>
+                </div>
+            </section>
+
+            <section>
+                <label class="section-label" for="distance-select">
+                    Distance metric
+                </label>
+                <select id="distance-select">
+                    <option value="cosine">Cosine similarity</option>
+                    <option value="euclidean">Euclidean distance</option>
+                    <option value="manhattan">Manhattan distance</option>
+                </select>
+            </section>
+
+            <section>
+                <div class="range-heading">
+                    <label class="section-label" for="top-k">Top-k</label>
+                    <strong id="top-k-value">5</strong>
+                </div>
+                <input id="top-k" type="range" min="1" max="10" value="5">
+            </section>
+
+            <section>
+                <p class="section-label">Category legend</p>
+                <div class="legend">
+                    <span><i class="dot cs"></i>Computer Science</span>
+                    <span><i class="dot math"></i>Mathematics</span>
+                    <span><i class="dot food"></i>Food</span>
+                    <span><i class="dot sports"></i>Sports</span>
+                </div>
+            </section>
+
+            <section class="latency-section">
+                <p class="section-label">Search latency</p>
+                <div class="latency-value" id="latency-value">—</div>
+                <p class="latency-note" id="latency-note">Run your first query</p>
+            </section>
+
+            <section>
+                <button class="secondary-button" id="compare-button">
+                    ▶ Compare all algorithms
+                </button>
+                <div class="benchmark-bars" id="benchmark-bars"></div>
+            </section>
+        </aside>
+
+        <section class="visual-panel">
+            <canvas id="vector-canvas"></canvas>
+            <div class="canvas-heading">
+                <strong>2D PCA projection</strong>
+                <span>Semantic space</span>
+            </div>
+            <div class="canvas-hint">Hover over a point to inspect it</div>
+            <div class="tooltip" id="point-tooltip"></div>
+        </section>
+
+        <aside class="right-panel">
+            <nav class="tabs" aria-label="Workspace tabs">
+                <button class="tab selected" data-tab="search">Search</button>
+                <button class="tab" data-tab="documents">Documents</button>
+                <button class="tab" data-tab="ask">Ask AI</button>
+            </nav>
+
+            <section class="tab-panel selected" id="tab-search">
+                <p class="section-label">Nearest neighbors</p>
+                <div class="empty-state" id="search-results">
+                    Search a concept to see its nearest vectors.
+                </div>
+
+                <div class="hnsw-card">
+                    <div>
+                        <p class="section-label">HNSW graph</p>
+                        <strong id="hnsw-summary">Loading...</strong>
+                    </div>
+                    <div class="layer-list" id="hnsw-layers"></div>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="tab-documents">
+                <div class="ollama-card" id="ollama-card">Checking Ollama...</div>
+
+                <div>
+                    <p class="section-label">Insert a document</p>
+                    <input id="document-title" type="text"
+                           placeholder="Operating Systems Notes">
+                    <textarea id="document-text" rows="7"
+                              placeholder="Paste notes or an article here..."></textarea>
+                    <button class="primary-button" id="document-button">
+                        ⚡ Embed &amp; insert
+                    </button>
+                    <p class="inline-status" id="document-status"></p>
+                </div>
+
+                <div>
+                    <div class="row-heading">
+                        <p class="section-label">Stored chunks</p>
+                        <span id="document-count">0</span>
+                    </div>
+                    <div class="document-list" id="document-list">
+                        <div class="empty-state">No documents inserted yet.</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="tab-panel" id="tab-ask">
+                <div>
+                    <p class="section-label">Ask a question</p>
+                    <textarea id="question-input" rows="5"
+                              placeholder="What is dynamic programming?&#10;Explain the main idea of HNSW."></textarea>
+                    <div class="ask-row">
+                        <select id="question-limit">
+                            <option value="3">Top 3</option>
+                            <option value="5">Top 5</option>
+                            <option value="8">Top 8</option>
+                        </select>
+                        <button class="ask-button" id="ask-button">
+                            🤖 Ask AI
+                        </button>
+                    </div>
+                    <p class="helper-text">
+                        Uses your inserted documents as context. Answers are
+                        generated locally with Ollama.
+                    </p>
+                </div>
+
+                <div class="conversation-section">
+                    <p class="section-label">Conversation</p>
+                    <div class="conversation" id="conversation">
+                        <div class="empty-state">
+                            Ask a question about your inserted documents.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
