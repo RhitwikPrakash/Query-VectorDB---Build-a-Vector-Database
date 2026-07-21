@@ -7,3 +7,6 @@ target/
 .DS_Store
 Thumbs.db
 data/
+.streamlit/secrets.toml
+__pycache__/
+*.py[cod]

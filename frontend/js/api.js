@@ -1,4 +1,4 @@
-const API_BASE = "/api";
+const API_BASE = globalThis.QUERY_VECTOR_DB_API_BASE || "/api";
 const CLIENT_SESSION_KEY = "query-vector-db-client-session";
 const CLIENT_SESSION_DURATION = 48 * 60 * 60 * 1000;
 

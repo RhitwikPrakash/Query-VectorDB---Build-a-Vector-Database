@@ -1,6 +1,7 @@
-import {api} from "./api.js";
+import {api} from "./api.js?v=theme-20260721";
 
 const DIMENSIONS = 16;
+const THEME_STORAGE_KEY = "query-vector-db-background";
 const COLORS = {
     cs: "#28d9ff",
     math: "#b58cff",
@@ -33,6 +34,36 @@ const KEYWORDS = {
         "tournament", "olympic", "dribble", "tackle", "serve"
     ]
 };
+
+function loadTheme() {
+    try {
+        return localStorage.getItem(THEME_STORAGE_KEY) === "white"
+            ? "white"
+            : "black";
+    } catch (error) {
+        return "black";
+    }
+}
+
+function applyTheme(theme) {
+    const selectedTheme = theme === "white" ? "white" : "black";
+    document.documentElement.dataset.theme = selectedTheme;
+
+    document.querySelectorAll(".theme-button").forEach((button) => {
+        button.classList.toggle(
+            "selected",
+            button.dataset.theme === selectedTheme
+        );
+    });
+
+    try {
+        localStorage.setItem(THEME_STORAGE_KEY, selectedTheme);
+    } catch (error) {
+        // The selected theme still applies to the open page.
+    }
+}
+
+applyTheme(loadTheme());
 
 const DEMO_VECTORS = [
     demo(1001, "Linked List: nodes connected by pointers", "cs",
@@ -307,10 +338,11 @@ function drawCanvas() {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     context.clearRect(0, 0, width, height);
-    context.fillStyle = "#07070f";
+    const whiteTheme = document.documentElement.dataset.theme === "white";
+    context.fillStyle = whiteTheme ? "#f5f2e9" : "#07070f";
     context.fillRect(0, 0, width, height);
 
-    context.strokeStyle = "#101020";
+    context.strokeStyle = whiteTheme ? "#ded7ca" : "#101020";
     context.lineWidth = 1;
 
     for (let step = 0; step <= 8; step++) {
@@ -762,6 +794,12 @@ document.querySelectorAll(".algorithm-button").forEach((button) => {
 
 document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+});
+
+document.querySelectorAll(".theme-button").forEach((button) => {
+    button.addEventListener("click", () => {
+        applyTheme(button.dataset.theme);
+    });
 });
 
 document.getElementById("top-k").addEventListener("input", (event) => {

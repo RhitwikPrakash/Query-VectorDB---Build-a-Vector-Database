@@ -17,6 +17,7 @@ KD-tree, and HNSW search implementations.
 - Inspect application and index statistics.
 - Keep every browser's vectors and documents in an isolated workspace.
 - Expire and delete each workspace automatically after 48 hours.
+- Let each user choose a persistent Black or White interface background.
 
 ## Requirements
 
@@ -127,14 +128,39 @@ For a quick local preview that uses Ollama already running on Windows, set
 `OLLAMA_BASE_URL=http://host.docker.internal:11434` before starting only the
 backend and frontend containers.
 
-## Deployment note
+## Streamlit Community Cloud frontend
 
-This repository is a Java Spring Boot, Nginx, and Ollama Docker application.
-Streamlit Community Cloud runs Python Streamlit applications and cannot host
-this complete stack directly. Deploy this repository on a Docker-capable
-service and open the frontend URL exposed by that service. A Streamlit page
-can be used separately as a client only when the Java API is already hosted
-at a public HTTPS address.
+The separate Python frontend starts from `streamlit_app.py`. It reuses the
+same dashboard and calls a Java/Ollama backend at a public HTTPS address.
+
+In Streamlit Community Cloud, use these settings:
+
+- Repository: `RhitwikPrakash/Query-VectorDB---Build-a-Vector-Database`
+- Branch: `main`
+- Main file path: `streamlit_app.py`
+
+Add this secret in the Streamlit app settings:
+
+```toml
+BACKEND_URL = "https://your-public-backend.example.com"
+```
+
+The value must be the public origin only, without `/api` at the end. The
+included example points to a temporary Cloudflare Quick Tunnel for testing.
+That address works only while the local PC, Docker services, and tunnel are
+running. Replace it with the URL of an always-on Docker host for a permanent
+deployment.
+
+To preview the Streamlit frontend locally:
+
+```powershell
+python -m pip install -r requirements.txt
+$env:QUERY_VECTOR_DB_BACKEND_URL = "https://your-public-backend.example.com"
+python -m streamlit run streamlit_app.py
+```
+
+Streamlit Community Cloud hosts only the Python frontend. The Spring Boot,
+Nginx, and Ollama services remain on the separate Docker-capable backend host.
 
 When calling the API outside the included frontend, send a stable unique
 `X-Client-Id` header. Requests without that header use the shared
