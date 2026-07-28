@@ -1,24 +1,30 @@
 package com.queryvectordb.client;
 
-import com.queryvectordb.config.OllamaProperties;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Component
 public class EmbeddingClient {
 
-    private final OllamaClient ollamaClient;
-    private final OllamaProperties properties;
+    private final RestClient restClient;
+    private final String apiKey;
+    private final String embeddingModel;
 
     public EmbeddingClient(
-            OllamaClient ollamaClient,
-            OllamaProperties properties) {
+            @Value("${gemini.base-url}") String baseUrl,
+            @Value("${gemini.api-key}") String apiKey,
+            @Value("${gemini.embedding-model}") String embeddingModel) {
 
-        this.ollamaClient = ollamaClient;
-        this.properties = properties;
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .build();
+
+        this.apiKey = apiKey;
+        this.embeddingModel = embeddingModel;
     }
 
     public double[] createEmbedding(String text) {
@@ -26,24 +32,42 @@ public class EmbeddingClient {
             throw new IllegalArgumentException("Embedding text cannot be empty");
         }
 
-        Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("model", properties.getEmbeddingModel());
-        requestBody.put("input", text);
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new IllegalStateException("GEMINI_API_KEY is not configured");
+        }
 
-        Map<String, Object> response = ollamaClient.post(
-                "/api/embed",
-                requestBody
+        Map<String, Object> requestBody = Map.of(
+                "model", "models/" + embeddingModel,
+                "content", Map.of(
+                        "parts", List.of(
+                                Map.of("text", text)
+                        )
+                )
         );
 
-        Object embeddingsValue = response.get("embeddings");
+        Map<String, Object> response = restClient.post()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/v1beta/models/{model}:embedContent")
+                        .queryParam("key", apiKey)
+                        .build(embeddingModel))
+                .body(requestBody)
+                .retrieve()
+                .body(Map.class);
 
-        if (!(embeddingsValue instanceof List<?> embeddings)
-                || embeddings.isEmpty()
-                || !(embeddings.get(0) instanceof List<?> values)) {
+        if (response == null) {
+            throw new IllegalStateException("Gemini returned an empty embedding response");
+        }
 
-            throw new IllegalStateException(
-                    "Ollama did not return a valid embedding"
-            );
+        Object embeddingValue = response.get("embedding");
+
+        if (!(embeddingValue instanceof Map<?, ?> embeddingMap)) {
+            throw new IllegalStateException("Gemini did not return a valid embedding object");
+        }
+
+        Object valuesValue = embeddingMap.get("values");
+
+        if (!(valuesValue instanceof List<?> values) || values.isEmpty()) {
+            throw new IllegalStateException("Gemini did not return embedding values");
         }
 
         double[] embedding = new double[values.size()];
@@ -52,9 +76,7 @@ public class EmbeddingClient {
             Object value = values.get(i);
 
             if (!(value instanceof Number number)) {
-                throw new IllegalStateException(
-                        "Embedding contains a non-numeric value"
-                );
+                throw new IllegalStateException("Embedding contains a non-numeric value");
             }
 
             embedding[i] = number.doubleValue();

@@ -471,15 +471,15 @@ async function loadStatus() {
     const card = document.getElementById("ollama-card");
 
     if (status.ollamaAvailable) {
-        badge.textContent = "OLLAMA ✓";
+        badge.textContent = "GEMINI ✓";
         badge.className = "badge status-badge online";
         card.className = "ollama-card online";
         card.innerHTML = `<strong>● Online</strong><br>Embedding: ${status.embeddingModel}<br>Generation: ${status.languageModel}`;
     } else {
-        badge.textContent = "OLLAMA ✕";
+        badge.textContent = "GEMINI ✕";
         badge.className = "badge status-badge offline";
         card.className = "ollama-card";
-        card.textContent = "Ollama is offline. Document and Ask AI features need the local Ollama service.";
+        card.textContent = "Gemini API is not configured. Document and Ask AI features need GEMINI_API_KEY.";
     }
 }
 
@@ -880,3 +880,4 @@ Promise.all([
     loadStatus(),
     loadDocuments()
 ]).catch((error) => showToast(error.message, true));
+
